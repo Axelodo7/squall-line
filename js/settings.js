@@ -5,11 +5,11 @@ window.SL = window.SL || {};
   const $ = id => document.getElementById(id), make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
   /* ---------- the settings themselves ---------- */
-  const PCT = { unit: '%', scale: 100 }, thumb = matchMedia('(pointer:coarse)').matches;
+  const PCT = { unit: '%', scale: 100 };
   const TABS = [
     { id: 'controls', name: 'Controls', rows: [
       { k: 'sens', def: 1, label: 'Steering sensitivity', note: 'How sharply the jet answers keys, stick or touch pad', min: .5, max: 2, step: .05, ...PCT },
-      { k: 'help', def: thumb ? 'Full' : 'Off', label: 'Flying help', note: 'Full minds the speed, nudges you onto the target, fires and drops flares for you. Some leaves missiles and speed to you', pick: ['Full', 'Some', 'Off'] },
+      { k: 'help', def: 'Full', label: 'Flying help', note: 'Full minds the speed, nudges you onto the target, fires and drops flares for you. Some leaves missiles and speed to you', pick: ['Full', 'Some', 'Off'] },
       { k: 'stick', def: false, label: 'Invert up and down' },
       { k: 'pad', def: 1, label: 'Touch button size', min: .8, max: 1.4, step: .05, ...PCT },
       { k: 'lefty', def: false, label: 'Touch stick on the right' },
