@@ -425,7 +425,7 @@ function wing(){spawn('petrel',0,player.pos.x+60,player.pos.y+10,player.pos.z+50
 
 /* ---------- combat ---------- */
 let tick_=0,tickBig=false; // four short strokes on the sight when a shot of yours connects
-function hurt(c,d,own){
+function hurt(c,d,own){if(c===player&&opt.help==='Full')d*=.7;
   if(c.dead||(c===player&&(c.safe>0||docked||state!=='fly')))return;
   if(mission.mock&&phase!=='recover'){if(!c.hid&&mission.tag)mission.tag(c,d,own);return;} // paint, not bullets
   if(c.ally||c.hid||c.type==='skua')return;if(c===player){d*=DIFF[opt.diff].dmg*(opt.help==='Full'?.7:1);c.calm=0;shake=Math.min(1.4,shake+d*.05);buzz(Math.min(120,20+d*6));$('hurt').style.opacity=clamp(d/18,.25,.9);sfx.hit();}
@@ -601,7 +601,8 @@ addEventListener('keydown',e=>{
   // two quick taps of a turn key also roll, except on the final approach
   if(opt.tap&&!e.repeat&&(k==='left'||k==='right')){const n=performance.now();if(tapK===k&&n-tapT<240&&!(phase==='recover'&&(lane||auto||player.wheels))){edge[k==='left'?'rollL':'rollR']=true;tapK='';}else tapK=k;tapT=n;}});
 addEventListener('keyup',e=>{const k=MAP[e.code];if(k)key[k]=false;});
-addEventListener('blur',()=>{for(const k in key)key[k]=false;if(state==='fly'&&time>1)pause(true);});
+document.documentElement.addEventListener('mouseleave',()=>{mx=my=0;}); // a pointer that has left the window must not hold the jet in a turn
+addEventListener('blur',()=>{for(const k in key)key[k]=false;mx=my=0;if(state==='fly'&&time>1)pause(true);});
 $('gl').addEventListener('mousemove',e=>{const r=Math.min(W,H)*.36/opt.msens;mx=clamp((e.clientX-W/2)/r,-1,1);my=clamp((H/2-e.clientY)/r,-1,1);});
 $('gl').addEventListener('mousedown',e=>{if(state!=='fly'||!opt.mouse)return;const k=e.button===2?'missile':'gun';key[k]=true;edge[k]=true;});
 addEventListener('mouseup',e=>{if(opt.mouse)key[e.button===2?'missile':'gun']=false;});
@@ -657,11 +658,12 @@ function gorge(p,k,dt){const C=SL.canyon;p.lean=0;p.wall=0;if(!C.inside(p.pos.x,
 function crash(p){const C=SL.canyon,arch=C.near(p.pos.z);p.safe=0;const s=-p.pos.z;hurt(p,DIFF[opt.diff].wall/DIFF[opt.diff].dmg*.8);debris(t1.copy(p.pos),nrm.set(Math.sign(C.ctr(s)-p.pos.x)||1,.2,0),.8);boom(p.pos,.5);p.safe=1.6;if(p.dead)return;p.rolling=null;
   if(C.rock(p.pos.x,p.pos.y,p.pos.z)){const a=C.ARCHES.find(a=>a.s===arch);p.pos.y=p.pos.y>a.h+a.t*.5?a.h+a.t+16:a.h*.5;p.pos.x+=(C.ctr(s)-p.pos.x)*.7;}
   for(let i=0;i<30&&landAt(p.pos.x,p.pos.z)>p.pos.y-14;i++)p.pos.x+=(C.ctr(s)-p.pos.x)*.12;const d=p.fwd.z<0?1:-1;R.look(p.q,t1.set(C.ctr(s+d*160)-p.pos.x,8,-d*160).normalize());p.w.set(0,0,0);p.spd*=.8;place(p);}
-// Flying help. Full keeps a sensible speed, leans the nose onto the target when the stick is quiet, and fires; both levels work
+// Flying help. Full keeps a sensible speed, nudges the nose onto a target that is already ahead, and fires; it adds to a turn you
+// are making toward the target but never turns the jet by itself or against your hands. Both levels work
 // the guns and the flares. Anything the player does with their own hands always wins.
 const aid={gun:false,hold:0,last:-9,own:0,away:0,out:0};
 function helper(p,k,dt){aid.gun=aid.busy=false;if(opt.help==='Off'||auto||phase==='docked'||intro>.8)return;const full=opt.help==='Full',t=target&&!target.dead&&!(way&&wayFirst)?target:null,push=Math.hypot(k.x,k.y);
-  if(k.thr)aid.own=5;else aid.own-=dt;
+  if(k.thr)aid.own=5;else aid.own-=dt;aid.still=push>.33?0:(aid.still||0)+dt;
   if(full&&aid.own<=0&&!(phase==='recover'&&(lane||hand()&&(!mission.free||p.wheels)))){const d=t?t.pos.distanceTo(p.pos):0,close=t&&t1.subVectors(t.pos,p.pos).dot(p.fwd)>0,want=!t?way?1:.8:aid.out>0?.95:!close?.62:d>1300?1:d>520?.9:d<240?.5:.76;p.thr+=(want-p.thr)*Math.min(1,dt*1.6);}
   // attack runs on things near the ground: break off in good time, climb out over the target, then come round again
   aid.away=Math.max(0,(aid.away||0)-dt);if(full&&!SL.canyon.on){const high=t&&(t.roof||t.at),low=t&&(high||t.pos.y-Math.max(0,landAt(t.pos.x,t.pos.z))<110),d=t?t.pos.distanceTo(p.pos):9e9;if(p.hitIn<=2)aid.away=Math.max(aid.away,1.2);if(low&&(d<(high?470:360)||p.hitIn<=2&&d<900)&&aid.out<=0)aid.out=8;
@@ -669,12 +671,13 @@ function helper(p,k,dt){aid.gun=aid.busy=false;if(opt.help==='Off'||auto||phase=
     if(aid.out>0){aid.out-=dt;if(!low||d>1500)aid.out=0;else aid.away=Math.max(aid.away,.1);}
     if(aid.away>0&&!p.rolling){k.y=Math.max(k.y,p.hitIn<=2||high&&d<520&&p.pos.y<t.pos.y+70?.95:p.agl<260?.42:p.agl>(high?640:420)?-.12:0);k.x*=p.hitIn<=1.6?.35:.3;}}
   if(t&&phase==='fight'){lead(p,t,t1).sub(p.pos);const d=t1.length();t1.divideScalar(d);const c=clamp(fw.dot(t1),-1,1),a=Math.acos(c),open=d<2600&&sees(p.pos,t.pos,t.type==='tower'?50:0);
-    if(open&&!aid.away&&a<(full?.62:.3)&&a>.002&&p.hitIn>1.4&&!p.wall&&!p.rolling){const with_=push>.05?(k.x*rt.dot(t1)+k.y*up.dot(t1))/(push*Math.max(Math.hypot(rt.dot(t1),up.dot(t1)),1e-3)):0,rate=(full?.62:.2)*(1-(with_>.4?.25:.75)*Math.min(1,push))*(SL.canyon.on?.6:1);aid.busy=true;t4.crossVectors(fw,t1);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),Math.min(a,rate*Math.min(1,a*7+.12)*dt));}
-    // it has slipped behind: bring the jet round to it, level first, so nobody is left climbing away from the fight
-    else if(full&&!aid.away&&a>=.62&&p.hitIn>1.4&&!p.wall&&!p.rolling&&!SL.canyon.on){t3.copy(t1);t3.y=clamp(t3.y,-.22,.22);if(a>2.7)t3.addScaledVector(rt,(k.x<0?-1:1)*.9);t3.normalize();t4.crossVectors(fw,t3);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),(.42+.2*Math.min(1,push))*dt);}
+    const with_=push>.05?(k.x*rt.dot(t1)+k.y*up.dot(t1))/(push*Math.max(Math.hypot(rt.dot(t1),up.dot(t1)),1e-3)):0,mine=push>.33;
+    if(open&&!aid.away&&(a<(full?.2:.12)||mine&&with_>.35&&a<(full?.62:.3))&&a>.002&&p.hitIn>1.4&&!p.wall&&!p.rolling){const rate=(full?.62:.2)*(1-(with_>.4?.25:.75)*Math.min(1,push))*(SL.canyon.on?.6:1);aid.busy=true;t4.crossVectors(fw,t1);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),Math.min(a,rate*Math.min(1,a*7+.12)*dt));}
+    // it has slipped behind: tighten the turn you are making toward it, level first, so nobody is left climbing away from the fight
+    else if(full&&!aid.away&&a>=.62&&Math.abs(k.x)>.3&&(k.x*rt.dot(t1)>0||a>2.7)&&p.hitIn>1.4&&!p.wall&&!p.rolling&&!SL.canyon.on){t3.copy(t1);t3.y=clamp(t3.y,-.22,.22);if(a>2.7)t3.addScaledVector(rt,(k.x<0?-1:1)*.9);t3.normalize();t4.crossVectors(fw,t3);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),(.42+.2*Math.min(1,push))*dt);}
     aid.gun=open&&d<(t.type==='tower'?1100:980)&&a<(full?.085:.055);
     aid.hold=lock>=1?aid.hold+dt:0;if(full&&aid.hold>.3&&p.m>0&&time-aid.last>1.7&&d>230&&!missiles.some(m=>m.own&&m.tgt===t)){edge.missile=true;aid.last=time;}}
-  else if(way&&phase==='fight'&&p.hitIn>1.2&&!p.rolling){aid.busy=true;t1.subVectors(way,p.pos).normalize();const a=Math.acos(clamp(fw.dot(t1),-1,1));if(a>.004&&a<1.5){t4.crossVectors(fw,t1);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),Math.min(a,(full?.75:.25)*(1-.7*Math.min(1,push))*Math.min(1,a*5+.15)*dt));}}
+  else if(way&&phase==='fight'&&p.hitIn>1.2&&!p.rolling){t1.subVectors(way,p.pos).normalize();const a=Math.acos(clamp(fw.dot(t1),-1,1)),to=(k.x*rt.dot(t1)+k.y*up.dot(t1))/Math.max(push*Math.hypot(rt.dot(t1),up.dot(t1)),1e-4),on=push>.33?to>.35||a<.6&&to>-.3:a<(full&&aid.still>.5?.6:.2);if(on)aid.busy=true;if(on&&a>.004&&a<1.5){t4.crossVectors(fw,t1);const l=t4.length();if(l>1e-4)R.turn(p.q,t4.divideScalar(l),Math.min(a,(full?.75:.25)*(1-.7*Math.min(1,push))*Math.min(1,a*5+.15)*dt));}}
   if(p.fl>0&&!flares.length&&!queue.length)for(const m of missiles)if(m.tgt===p&&m.t>.5&&m.pos.distanceTo(p.pos)<(full?520:380)){edge.flare=true;break;}
   if(full&&missiles.some(m=>m.tgt===p&&m.pos.distanceTo(p.pos)<700))k.boost=false;
   if(aid.gun)k.gun=true;}
