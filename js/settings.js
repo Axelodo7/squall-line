@@ -45,13 +45,13 @@ window.SL = window.SL || {};
       { k: 'subs', def: true, label: 'Subtitles' }] },
     { id: 'game', name: 'Game', rows: [
       { k: 'diff', def: 'Breeze', label: 'Difficulty', note: 'Harder settings score more', pick: ['Breeze', 'Gale', 'Hurricane'], ready: true },
-      { k: 'assist', def: true, label: 'Flight assist', note: 'Levels the wings and lifts the nose over obstacles' },
+      { k: 'assist', def: true, label: 'Flight assist', note: 'On: left and right turn the jet. Off: they only roll it, for stunts. This is not landing help' },
       { k: 'landHelp', def: false, label: 'Automatic landing', note: 'Longshore can land the jet for you. When this is off, you land by hand' },
       { k: 'story', def: true, label: 'Story scenes', note: 'Between sorties; each plays once' },
       { k: 'cine', def: true, label: 'Cinematics', note: 'The launch shot, and slow motion on the last kill' }], move: true }];
   const ROWS = {}; for (const t of TABS) for (const r of t.rows) ROWS[r.k] = r;
   // a saved value is used only if it still makes sense
-  SL.loadOptions = store => { const o = {}; for (const k in ROWS) { const r = ROWS[k], v = store.get(k, r.def); o[k] = r.pick ? (r.pick.includes(v) ? v : r.def) : typeof r.def === 'boolean' ? !!v : typeof v === 'number' && isFinite(v) ? Math.max(r.min, Math.min(r.max, v)) : r.def; } return o; };
+  SL.loadOptions = store => { if (!store.get('righted', false)) { if (store.get('assist', true) === false) store.set('assist', true); store.set('righted', true); } const o = {}; for (const k in ROWS) { const r = ROWS[k], v = store.get(k, r.def); o[k] = r.pick ? (r.pick.includes(v) ? v : r.def) : typeof r.def === 'boolean' ? !!v : typeof v === 'number' && isFinite(v) ? Math.max(r.min, Math.min(r.max, v)) : r.def; } return o; };
 
   /* ---------- key bindings ---------- */
   const GROUPS = [['Flying', [['up', 'Nose up'], ['down', 'Nose down'], ['left', 'Turn left'], ['right', 'Turn right'], ['thrU', 'Throttle up'], ['thrD', 'Throttle down'], ['boost', 'Afterburner'], ['brake', 'Airbrake'], ['roll', 'Barrel roll'], ['yawL', 'Rudder left'], ['yawR', 'Rudder right'], ['dock', 'Landing wheels']]],

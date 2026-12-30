@@ -195,6 +195,7 @@ body{margin:0}
 .sflip{min-width:4.2rem;padding:6px 14px;border:1px solid rgba(169,205,200,.5);font-weight:650;color:var(--mist)}
 .smove{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0 18px}.smove textarea{resize:none;font:inherit;font-size:.85rem;padding:8px 10px;color:var(--foam,#eef7f0);background:rgba(11,37,48,.7);border:1px solid rgba(169,205,200,.5)}@media (max-width:760px){.smove{grid-template-columns:1fr 1fr}.smove textarea{grid-column:1/-1}}
 @media (max-width:520px) and (orientation:portrait){#menu .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;width:100%;overflow:visible}#menu .row .opt{text-align:left;padding-inline:0;min-height:42px;margin:0}#menu .row #o-set{grid-column:auto}}
+@media (max-width:520px) and (max-height:700px) and (orientation:portrait){#menu .row #o-assist{display:none}} /* no room for a third row; it is also under Settings, Game */
 #force:empty,#ftext:empty,#rank:empty{display:none}
 .sflip[aria-checked=true]{background:var(--flag);border-color:var(--flag);color:var(--ink)}
 .spick{display:flex;border:1px solid rgba(169,205,200,.5)}
@@ -266,6 +267,7 @@ body:has(#replay:not([hidden])) #hud,body:has(#photo:not([hidden])) #hud,body:ha
   <div class="row">
     <button class="opt" id="o-diff" type="button"></button>
     <button class="opt" id="o-help" type="button" hidden></button>
+    <button class="opt" id="o-assist" type="button"></button>
     <button class="opt" id="o-sound" type="button"></button>
     <button class="opt" id="o-prac" type="button">Practice landing</button>
     <button class="opt" id="o-full" type="button" hidden>Full screen</button>
